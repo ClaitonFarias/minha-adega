@@ -315,8 +315,26 @@
         <input type="number" id="safra" inputmode="numeric" pattern="[0-9]*" placeholder="Ex: 2020" min="1900" max="2100" required>
       </div>
 
-      <input type="hidden" id="inicio_janela">
-      <input type="hidden" id="fim_janela">
+      <div class="row-2">
+        <div class="form-group">
+          <label>Janela: início (ano) *</label>
+          <input type="number" id="inicio_janela" inputmode="numeric" placeholder="Ex: 2025" min="1900" max="2200" required>
+        </div>
+        <div class="form-group">
+          <label>Janela: fim (ano) *</label>
+          <input type="number" id="fim_janela" inputmode="numeric" placeholder="Ex: 2032" min="1900" max="2200" required>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>Temp. serviço mín. (°C) *</label>
+          <input type="number" id="temp_servico_min" inputmode="numeric" placeholder="Ex: 16" min="0" max="30" required>
+        </div>
+        <div class="form-group">
+          <label>Temp. serviço máx. (°C) *</label>
+          <input type="number" id="temp_servico_max" inputmode="numeric" placeholder="Ex: 18" min="0" max="30" required>
+        </div>
+      </div>
 
       <div id="blocoLocalizacao">
         <h3>Localização na adega</h3>
@@ -404,6 +422,7 @@
       <p><span>Uva / tipo</span> <b id="modalUvaTipo"></b></p>
       <p><span>Safra</span> <b id="modalSafra"></b></p>
       <p><span>Janela de consumo</span> <b id="modalJanela" style="color: var(--success);"></b></p>
+      <p><span>Temperatura de serviço</span> <b id="modalTemp"></b></p>
       <p><span>Localização</span> <b id="modalLocal"></b></p>
       <p><span>Status</span> <b id="modalStatus"></b></p>
     </div>
@@ -649,7 +668,7 @@ async function chamarIA(promptTexto, base64Image = null) {
     return null;
   }
   document.getElementById('loadingIA').style.display = 'flex';
-  const instrucaoGeral = `Atue como um sommelier especialista. Analise o vinho (texto/imagem) e retorne ESTRITAMENTE um JSON com: "nome_rotulo", "vinicola", "pais", "uva", "tipo", "safra", "inicio_janela", "fim_janela". Sem markdown ou crases.`;
+  const instrucaoGeral = `Atue como um sommelier especialista. Analise o vinho (texto/imagem) e retorne ESTRITAMENTE um JSON com: "nome_rotulo", "vinicola", "pais", "uva", "tipo", "safra", "inicio_janela", "fim_janela", "temp_servico_min", "temp_servico_max". As janelas são anos (inteiros) e as temperaturas de serviço ideais são em graus Celsius (inteiros, ex.: 16 e 18). Sem markdown ou crases.`;
   const modelos = ["gemini-2.0-flash-lite", "gemini-flash-lite-latest"];
   let ultimoErro = "";
 
@@ -703,6 +722,8 @@ function aplicarDadosIAFormulario(dados) {
   if (dados.tipo) document.getElementById('tipo').value = dados.tipo;
   if (dados.inicio_janela) document.getElementById('inicio_janela').value = dados.inicio_janela;
   if (dados.fim_janela) document.getElementById('fim_janela').value = dados.fim_janela;
+  if (dados.temp_servico_min) document.getElementById('temp_servico_min').value = dados.temp_servico_min;
+  if (dados.temp_servico_max) document.getElementById('temp_servico_max').value = dados.temp_servico_max;
   toast('✨ Formulário preenchido com IA. Revise os dados antes de salvar.', 'success', 3500);
 }
 
@@ -775,6 +796,8 @@ function iniciarEdicao(id) {
   document.getElementById('safra').value = vinho.safra || '';
   document.getElementById('inicio_janela').value = vinho.inicio_janela || '';
   document.getElementById('fim_janela').value = vinho.fim_janela || '';
+  document.getElementById('temp_servico_min').value = vinho.temp_servico_min ?? '';
+  document.getElementById('temp_servico_max').value = vinho.temp_servico_max ?? '';
 
   const blocoLoc = document.getElementById('blocoLocalizacao');
   const blocoHist = document.getElementById('blocoHistoricoRapido');
@@ -832,7 +855,11 @@ document.getElementById('formVinho').addEventListener('submit', function (e) {
     tipo: document.getElementById('tipo').value,
     inicio_janela: document.getElementById('inicio_janela').value || null,
     fim_janela: document.getElementById('fim_janela').value || null,
+    temp_servico_min: parseInt(document.getElementById('temp_servico_min').value),
+    temp_servico_max: parseInt(document.getElementById('temp_servico_max').value),
   };
+  if (dadosBase.temp_servico_min > dadosBase.temp_servico_max) { toast('Temperatura mínima não pode ser maior que a máxima.', 'error'); return; }
+  if (Number(dadosBase.inicio_janela) > Number(dadosBase.fim_janela)) { toast('O início da janela não pode ser depois do fim.', 'error'); return; }
 
   // ---- MODO EDIÇÃO ----
   if (edicaoId) {
@@ -901,6 +928,7 @@ function abrirModal(id) {
   document.getElementById('modalUvaTipo').textContent = `${vinho.uva || '-'} / ${vinho.tipo}`;
   document.getElementById('modalSafra').textContent = vinho.safra;
   document.getElementById('modalJanela').textContent = (vinho.inicio_janela && vinho.fim_janela) ? `${vinho.inicio_janela} a ${vinho.fim_janela}` : 'Não calculada';
+  document.getElementById('modalTemp').textContent = Number.isFinite(vinho.temp_servico_min) && Number.isFinite(vinho.temp_servico_max) ? `${vinho.temp_servico_min} a ${vinho.temp_servico_max} °C` : 'Não informada';
   document.getElementById('modalLocal').textContent = vinho.localizacao ? `Prateleira ${vinho.localizacao.prateleira}, ${vinho.localizacao.posicao}` : 'Registro histórico';
   const statusColor = vinho.status === 'Aberto' ? 'var(--warning)' : (vinho.status === 'Consumido' ? 'var(--success)' : 'var(--text-dim)');
   document.getElementById('modalStatus').innerHTML = `<span style="color:${statusColor}; font-weight:700;">${vinho.status}</span>`;
