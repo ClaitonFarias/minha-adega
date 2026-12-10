@@ -27,6 +27,7 @@
     --radius: 16px;
     --radius-sm: 12px;
     --blur-bg: rgba(242,242,247,0.78);
+    --cedo: #2F6FB5;
     --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
     --font-serif: var(--font-ui);
   }
@@ -45,6 +46,7 @@
       --warning: #FFB340;
       --danger: #FF6961;
       --blur-bg: rgba(38,38,42,0.88);
+      --cedo: #7DB4EE;
     }
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-ui); -webkit-tap-highlight-color: transparent; }
@@ -151,8 +153,31 @@
     opacity: 0.6;
   }
   .slot { flex: 1; min-width: 0; padding: 8px 4px; text-align: center; border-radius: 9px; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 92px; position: relative; overflow: hidden; background: transparent; border: 1px dashed var(--border); }
-  .slot.ocupado { background: transparent; border: none; transition: transform 0.15s; }
-  .slot.ocupado:active { transform: scale(0.96); }
+  .slot { transition: transform 150ms ease-out, opacity 150ms ease-out, filter 150ms ease-out; }
+  .slot.ocupado { background: transparent; border: none; }
+  .slot.ocupado:active { transform: scale(0.97); }
+  .slot.ocupado:active .bottle-wrap { translate: 0 -6px; }
+  .bottle-wrap { transition: translate 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .slot.st-auge .bottle-wrap { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--gold) 85%, transparent)); }
+  .slot.st-cedo .bottle-wrap { filter: saturate(0.5) brightness(0.92); opacity: 0.72; }
+  .slot.st-passando { box-shadow: inset 0 0 0 2px var(--warning); }
+  .slot.apagado { opacity: 0.2; filter: grayscale(1); }
+  .slot-nome { margin-top: 6px; font-size: 0.78em; font-weight: 600; color: var(--text); max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; margin-top: 4px; max-width: 100%; }
+  .slot-meta .tipo-chip { margin-top: 0; max-width: 100%; }
+  .slot-temp { font-size: 0.72em; font-weight: 700; color: var(--text-dim); white-space: nowrap; }
+
+  /* Legenda de janela (também filtra) e chips de tipo */
+  .filtros { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtro-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 0.8em; font-weight: 600; border: 1px solid transparent; transition: background 150ms ease-out, border-color 150ms ease-out, transform 100ms ease-out; }
+  .filtro-chip:active { transform: scale(0.97); }
+  .filtro-chip.ativo { border-color: var(--text); background: var(--surface); }
+  .filtro-chip .ponto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .ponto.auge { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+  .ponto.cedo { background: var(--cedo); opacity: 0.7; }
+  .ponto.passando { background: transparent; box-shadow: inset 0 0 0 2px var(--warning); }
+  .ponto.sem { background: var(--text-dim); opacity: 0.5; }
   .slot.aberto { background: rgba(255, 149, 0, 0.1); border: 1px solid var(--warning); }
   .slot-flag { position: absolute; top: 5px; left: 7px; font-size: 1.15em; z-index: 2; }
   .slot-tag { position: absolute; top: 5px; right: 7px; font-size: 0.7em; color: var(--warning); font-weight: 700; z-index: 2; background: var(--surface); padding: 2px 5px; border-radius: 999px; }
@@ -180,7 +205,8 @@
   /* Modais */
   .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-end; justify-content: center; }
   .modal-overlay.center { align-items: center; }
-  .modal-content { background: var(--surface); width: 100%; max-width: 440px; border-radius: 20px 20px 0 0; padding: 10px 20px calc(22px + env(safe-area-inset-bottom)); position: relative; max-height: 88vh; overflow-y: auto; }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-content { animation: sheetIn 220ms cubic-bezier(0.23, 1, 0.32, 1); background: var(--surface); width: 100%; max-width: 440px; border-radius: 20px 20px 0 0; padding: 10px 20px calc(22px + env(safe-area-inset-bottom)); position: relative; max-height: 88vh; overflow-y: auto; }
   .modal-overlay.center .modal-content { border-radius: 16px; padding-top: 22px; }
   .modal-grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto 14px; }
   .close-btn { position: absolute; top: 14px; right: 16px; background: none; border: none; color: var(--text-dim); font-size: 24px; padding: 4px; }
@@ -228,6 +254,11 @@
   .dot.on { background: var(--success); }
   .dot.off { background: var(--text-dim); }
   hr.sep { border: none; border-top: 0.5px solid var(--border); margin: 20px 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .modal-content { animation: none; }
+    .slot, .bottle-wrap, .filtro-chip { transition: none; }
+    .slot.ocupado:active .bottle-wrap { translate: none; }
+  }
 </style>
 </head>
 <body>
@@ -246,6 +277,13 @@
       <div class="cap-labels"><span id="capTexto">0 de 12 garrafas</span><span id="capPercTexto">0%</span></div>
       <div class="cap-bar"><div class="cap-fill" id="capFill" style="width:0%"></div></div>
     </div>
+    <div class="filtros" id="legendaJanela" aria-label="Legenda e filtro por janela de consumo">
+      <button type="button" class="filtro-chip" data-status="auge"><span class="ponto auge"></span>No auge</button>
+      <button type="button" class="filtro-chip" data-status="cedo"><span class="ponto cedo"></span>Guardar</button>
+      <button type="button" class="filtro-chip" data-status="passando"><span class="ponto passando"></span>Passando</button>
+      <button type="button" class="filtro-chip" data-status="sem"><span class="ponto sem"></span>Sem janela</button>
+    </div>
+    <div class="filtros" id="chipsTipo" aria-label="Filtro por tipo"></div>
     <div id="adegaVisual" class="adega-container"></div>
   </div>
 </div>
@@ -976,7 +1014,7 @@ function infoTipo(tipo) {
   return { cor: mapa[tipo] || '#999' };
 }
 
-function gerarSVGIlustracao(tipo, status) {
+function gerarSVGIlustracao(tipo, status, safra) {
   let corEscura = '#3c0b13', corClara = '#6b1522', corFoil1 = '#2a2a2a', corFoil2 = '#0c0c0c', corRotulo = '#f4efe8', corFilete = 'var(--gold)';
   if (tipo === 'Branco') { corEscura = '#a89a4e'; corClara = '#d8cc85'; corFoil1 = '#e9ddaa'; corFoil2 = '#c7b76b'; }
   if (tipo === 'Rosé') { corEscura = '#a8586a'; corClara = '#e2a3b1'; corFoil1 = '#f0c3cd'; corFoil2 = '#cf8fa0'; }
@@ -1009,12 +1047,52 @@ function gerarSVGIlustracao(tipo, status) {
     <rect x="30" y="9" width="34" height="20" rx="2" fill="${corRotulo}" />
     <rect x="30" y="9" width="34" height="20" rx="2" fill="none" stroke="${corFilete}" stroke-width="0.8" opacity="0.6" />
     <line x1="34" y1="15" x2="60" y2="15" stroke="#2a2a2a" stroke-width="1.3" />
-    <line x1="34" y1="19" x2="54" y2="19" stroke="#2a2a2a" stroke-width="0.8" opacity="0.8" />
-    <line x1="34" y1="23" x2="58" y2="23" stroke="#2a2a2a" stroke-width="0.6" opacity="0.6" />
+    ${safra ? `<text x="47" y="26" text-anchor="middle" font-size="11" font-weight="800" fill="#1c1c1e" textLength="26" lengthAdjust="spacingAndGlyphs">${safra}</text>` : ''}
   </svg>`;
 }
 
 // ===================== RENDERIZAÇÃO: ADEGA =====================
+const filtrosAdega = { status: null, tipo: null };
+
+function statusJanela(vinho) {
+  const ano = new Date().getFullYear();
+  const inicio = parseInt(vinho.inicio_janela), fim = parseInt(vinho.fim_janela);
+  if (!Number.isFinite(inicio) || !Number.isFinite(fim)) return 'sem';
+  if (ano > fim) return 'passando';
+  if (ano < inicio) return 'cedo';
+  return 'auge';
+}
+
+function alternarFiltro(campo, valor) {
+  filtrosAdega[campo] = filtrosAdega[campo] === valor ? null : valor;
+  aplicarFiltrosAdega();
+}
+
+function aplicarFiltrosAdega() {
+  const { status, tipo } = filtrosAdega;
+  const filtrando = Boolean(status || tipo);
+  document.querySelectorAll('#adegaVisual .slot').forEach(slot => {
+    const bate = (!status || slot.dataset.status === status) && (!tipo || slot.dataset.tipo === tipo);
+    slot.classList.toggle('apagado', filtrando && !bate);
+  });
+  document.querySelectorAll('#legendaJanela .filtro-chip').forEach(c => c.classList.toggle('ativo', c.dataset.status === status));
+  document.querySelectorAll('#chipsTipo .filtro-chip').forEach(c => c.classList.toggle('ativo', c.dataset.tipo === tipo));
+}
+
+function renderizarChipsTipo(vinhosNaAdega) {
+  const tipos = [...new Set(vinhosNaAdega.map(v => v.tipo))];
+  if (filtrosAdega.tipo && !tipos.includes(filtrosAdega.tipo)) filtrosAdega.tipo = null;
+  const chips = document.getElementById('chipsTipo');
+  chips.innerHTML = tipos.map(t => `<button type="button" class="filtro-chip" data-tipo="${t}"><span class="ponto" style="background:${infoTipo(t).cor};"></span>${t}</button>`).join('');
+}
+
+document.getElementById('legendaJanela').addEventListener('click', e => {
+  const chip = e.target.closest('.filtro-chip'); if (chip) alternarFiltro('status', chip.dataset.status);
+});
+document.getElementById('chipsTipo').addEventListener('click', e => {
+  const chip = e.target.closest('.filtro-chip'); if (chip) alternarFiltro('tipo', chip.dataset.tipo);
+});
+
 function renderizarCapacidade(total) {
   const perc = Math.round((total / CAPACIDADE_TOTAL) * 100);
   document.getElementById('capTexto').textContent = `${total} de ${CAPACIDADE_TOTAL} garrafas`;
@@ -1028,6 +1106,7 @@ function renderizarAdega() {
   const container = document.getElementById('adegaVisual'); container.innerHTML = '';
   const totalEstoque = estoque.filter(v => v.status === 'Na Adega' || v.status === 'Aberto').length;
   renderizarCapacidade(totalEstoque);
+  renderizarChipsTipo(estoque.filter(v => v.status === 'Na Adega' || v.status === 'Aberto'));
 
   if (estoque.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="icon">🍷</div><p>Sua adega ainda está vazia.<br>Cadastre a primeira garrafa para começar a organizar sua coleção.</p><button class="btn small" style="width:auto; padding:12px 20px;" onclick="navegarPara('cadastro', document.querySelectorAll('.nav-item')[1])">+ Cadastrar primeira garrafa</button></div>`;
@@ -1042,10 +1121,13 @@ function renderizarAdega() {
       const vinho = estoque.find(v => (v.status === 'Na Adega' || v.status === 'Aberto') && v.localizacao && v.localizacao.prateleira === p && v.localizacao.posicao === pos);
       const divSlot = document.createElement('div');
       if (vinho) {
-        divSlot.className = `slot ocupado ${vinho.status === 'Aberto' ? 'aberto' : ''}`;
+        const statusJan = statusJanela(vinho);
+        divSlot.className = `slot ocupado st-${statusJan} ${vinho.status === 'Aberto' ? 'aberto' : ''}`;
+        divSlot.dataset.status = statusJan; divSlot.dataset.tipo = vinho.tipo;
+        const tempTxt = Number.isFinite(vinho.temp_servico_min) && Number.isFinite(vinho.temp_servico_max) ? `${vinho.temp_servico_min}–${vinho.temp_servico_max}°` : '';
         const chip = infoTipo(vinho.tipo);
         const inclinacao = pos === 'Esquerda' ? '-5deg' : '5deg';
-        divSlot.innerHTML = `<div class="slot-flag">${obterBandeira(vinho.pais_origem)}</div>${vinho.status === 'Aberto' ? '<div class="slot-tag">ABERTO</div>' : ''}<div class="bottle-wrap" style="transform: rotate(${inclinacao});">${gerarSVGIlustracao(vinho.tipo, vinho.status)}</div><div class="bottle-shadow"></div><div class="tipo-chip" style="background:${chip.cor};">${vinho.uva || 'Blend'}</div>`;
+        divSlot.innerHTML = `<div class="slot-flag">${obterBandeira(vinho.pais_origem)}</div>${vinho.status === 'Aberto' ? '<div class="slot-tag">ABERTO</div>' : ''}<div class="bottle-wrap" style="transform: rotate(${inclinacao});">${gerarSVGIlustracao(vinho.tipo, vinho.status, vinho.safra)}</div><div class="bottle-shadow"></div><div class="slot-nome">${vinho.nome_rotulo}</div><div class="slot-meta"><div class="tipo-chip" style="background:${chip.cor};">${vinho.uva || 'Blend'}</div>${tempTxt ? `<span class="slot-temp">${tempTxt}</span>` : ''}</div>`;
         divSlot.onclick = () => abrirModal(vinho.id);
       } else {
         divSlot.className = 'slot';
@@ -1055,6 +1137,7 @@ function renderizarAdega() {
     });
     container.appendChild(divPrateleira);
   });
+  aplicarFiltrosAdega();
 }
 
 // ===================== RENDERIZAÇÃO: PRÓXIMOS =====================
