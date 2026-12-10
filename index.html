@@ -317,22 +317,22 @@
 
       <div class="row-2">
         <div class="form-group">
-          <label>Janela: início (ano) *</label>
-          <input type="number" id="inicio_janela" inputmode="numeric" placeholder="Ex: 2025" min="1900" max="2200" required>
+          <label>Janela: início (ano)</label>
+          <input type="number" id="inicio_janela" inputmode="numeric" placeholder="Ex: 2025" min="1900" max="2200">
         </div>
         <div class="form-group">
-          <label>Janela: fim (ano) *</label>
-          <input type="number" id="fim_janela" inputmode="numeric" placeholder="Ex: 2032" min="1900" max="2200" required>
+          <label>Janela: fim (ano)</label>
+          <input type="number" id="fim_janela" inputmode="numeric" placeholder="Ex: 2032" min="1900" max="2200">
         </div>
       </div>
       <div class="row-2">
         <div class="form-group">
-          <label>Temp. serviço mín. (°C) *</label>
-          <input type="number" id="temp_servico_min" inputmode="numeric" placeholder="Ex: 16" min="0" max="30" required>
+          <label>Temp. serviço mín. (°C)</label>
+          <input type="number" id="temp_servico_min" inputmode="numeric" placeholder="Ex: 16" min="0" max="30">
         </div>
         <div class="form-group">
-          <label>Temp. serviço máx. (°C) *</label>
-          <input type="number" id="temp_servico_max" inputmode="numeric" placeholder="Ex: 18" min="0" max="30" required>
+          <label>Temp. serviço máx. (°C)</label>
+          <input type="number" id="temp_servico_max" inputmode="numeric" placeholder="Ex: 18" min="0" max="30">
         </div>
       </div>
 
@@ -855,11 +855,11 @@ document.getElementById('formVinho').addEventListener('submit', function (e) {
     tipo: document.getElementById('tipo').value,
     inicio_janela: document.getElementById('inicio_janela').value || null,
     fim_janela: document.getElementById('fim_janela').value || null,
-    temp_servico_min: parseInt(document.getElementById('temp_servico_min').value),
-    temp_servico_max: parseInt(document.getElementById('temp_servico_max').value),
+    temp_servico_min: document.getElementById('temp_servico_min').value === '' ? null : parseInt(document.getElementById('temp_servico_min').value),
+    temp_servico_max: document.getElementById('temp_servico_max').value === '' ? null : parseInt(document.getElementById('temp_servico_max').value),
   };
-  if (dadosBase.temp_servico_min > dadosBase.temp_servico_max) { toast('Temperatura mínima não pode ser maior que a máxima.', 'error'); return; }
-  if (Number(dadosBase.inicio_janela) > Number(dadosBase.fim_janela)) { toast('O início da janela não pode ser depois do fim.', 'error'); return; }
+  if (dadosBase.temp_servico_min !== null && dadosBase.temp_servico_max !== null && dadosBase.temp_servico_min > dadosBase.temp_servico_max) { toast('Temperatura mínima não pode ser maior que a máxima.', 'error'); return; }
+  if (dadosBase.inicio_janela && dadosBase.fim_janela && Number(dadosBase.inicio_janela) > Number(dadosBase.fim_janela)) { toast('O início da janela não pode ser depois do fim.', 'error'); return; }
 
   // ---- MODO EDIÇÃO ----
   if (edicaoId) {
