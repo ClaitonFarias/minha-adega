@@ -168,8 +168,8 @@
   .slot-temp { font-size: 0.72em; font-weight: 700; color: var(--text-dim); white-space: nowrap; }
 
   /* Legenda de janela (também filtra) e chips de tipo */
-  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .filtro-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 0.8em; font-weight: 600; border: 1px solid transparent; transition: background 150ms ease-out, border-color 150ms ease-out, transform 100ms ease-out; }
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .filtro-chip { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 0.8em; font-weight: 600; border: 1px solid transparent; transition: background 150ms ease-out, border-color 150ms ease-out, transform 100ms ease-out; }
   .filtro-chip:active { transform: scale(0.97); }
   .filtro-chip.ativo { border-color: var(--text); background: var(--surface); }
   .filtro-chip .ponto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
