@@ -168,8 +168,7 @@
   .slot-temp { font-size: 0.72em; font-weight: 700; color: var(--text-dim); white-space: nowrap; }
 
   /* Legenda de janela (também filtra) e chips de tipo */
-  .filtros { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; scrollbar-width: none; }
-  .filtros::-webkit-scrollbar { display: none; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .filtro-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 0.8em; font-weight: 600; border: 1px solid transparent; transition: background 150ms ease-out, border-color 150ms ease-out, transform 100ms ease-out; }
   .filtro-chip:active { transform: scale(0.97); }
   .filtro-chip.ativo { border-color: var(--text); background: var(--surface); }
@@ -283,7 +282,6 @@
       <button type="button" class="filtro-chip" data-status="passando"><span class="ponto passando"></span>Passando</button>
       <button type="button" class="filtro-chip" data-status="sem"><span class="ponto sem"></span>Sem janela</button>
     </div>
-    <div class="filtros" id="chipsTipo" aria-label="Filtro por tipo"></div>
     <div id="adegaVisual" class="adega-container"></div>
   </div>
 </div>
@@ -1052,7 +1050,7 @@ function gerarSVGIlustracao(tipo, status, safra) {
 }
 
 // ===================== RENDERIZAÇÃO: ADEGA =====================
-const filtrosAdega = { status: null, tipo: null };
+let filtroStatusAdega = null;
 
 function statusJanela(vinho) {
   const ano = new Date().getFullYear();
@@ -1063,34 +1061,20 @@ function statusJanela(vinho) {
   return 'auge';
 }
 
-function alternarFiltro(campo, valor) {
-  filtrosAdega[campo] = filtrosAdega[campo] === valor ? null : valor;
+function alternarFiltroStatus(status) {
+  filtroStatusAdega = filtroStatusAdega === status ? null : status;
   aplicarFiltrosAdega();
 }
 
 function aplicarFiltrosAdega() {
-  const { status, tipo } = filtrosAdega;
-  const filtrando = Boolean(status || tipo);
   document.querySelectorAll('#adegaVisual .slot').forEach(slot => {
-    const bate = (!status || slot.dataset.status === status) && (!tipo || slot.dataset.tipo === tipo);
-    slot.classList.toggle('apagado', filtrando && !bate);
+    slot.classList.toggle('apagado', Boolean(filtroStatusAdega) && slot.dataset.status !== filtroStatusAdega);
   });
-  document.querySelectorAll('#legendaJanela .filtro-chip').forEach(c => c.classList.toggle('ativo', c.dataset.status === status));
-  document.querySelectorAll('#chipsTipo .filtro-chip').forEach(c => c.classList.toggle('ativo', c.dataset.tipo === tipo));
-}
-
-function renderizarChipsTipo(vinhosNaAdega) {
-  const tipos = [...new Set(vinhosNaAdega.map(v => v.tipo))];
-  if (filtrosAdega.tipo && !tipos.includes(filtrosAdega.tipo)) filtrosAdega.tipo = null;
-  const chips = document.getElementById('chipsTipo');
-  chips.innerHTML = tipos.map(t => `<button type="button" class="filtro-chip" data-tipo="${t}"><span class="ponto" style="background:${infoTipo(t).cor};"></span>${t}</button>`).join('');
+  document.querySelectorAll('#legendaJanela .filtro-chip').forEach(c => c.classList.toggle('ativo', c.dataset.status === filtroStatusAdega));
 }
 
 document.getElementById('legendaJanela').addEventListener('click', e => {
-  const chip = e.target.closest('.filtro-chip'); if (chip) alternarFiltro('status', chip.dataset.status);
-});
-document.getElementById('chipsTipo').addEventListener('click', e => {
-  const chip = e.target.closest('.filtro-chip'); if (chip) alternarFiltro('tipo', chip.dataset.tipo);
+  const chip = e.target.closest('.filtro-chip'); if (chip) alternarFiltroStatus(chip.dataset.status);
 });
 
 function renderizarCapacidade(total) {
@@ -1106,7 +1090,6 @@ function renderizarAdega() {
   const container = document.getElementById('adegaVisual'); container.innerHTML = '';
   const totalEstoque = estoque.filter(v => v.status === 'Na Adega' || v.status === 'Aberto').length;
   renderizarCapacidade(totalEstoque);
-  renderizarChipsTipo(estoque.filter(v => v.status === 'Na Adega' || v.status === 'Aberto'));
 
   if (estoque.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="icon">🍷</div><p>Sua adega ainda está vazia.<br>Cadastre a primeira garrafa para começar a organizar sua coleção.</p><button class="btn small" style="width:auto; padding:12px 20px;" onclick="navegarPara('cadastro', document.querySelectorAll('.nav-item')[1])">+ Cadastrar primeira garrafa</button></div>`;
@@ -1123,7 +1106,7 @@ function renderizarAdega() {
       if (vinho) {
         const statusJan = statusJanela(vinho);
         divSlot.className = `slot ocupado st-${statusJan} ${vinho.status === 'Aberto' ? 'aberto' : ''}`;
-        divSlot.dataset.status = statusJan; divSlot.dataset.tipo = vinho.tipo;
+        divSlot.dataset.status = statusJan;
         const tempTxt = Number.isFinite(vinho.temp_servico_min) && Number.isFinite(vinho.temp_servico_max) ? `${vinho.temp_servico_min}–${vinho.temp_servico_max}°` : '';
         const chip = infoTipo(vinho.tipo);
         const inclinacao = pos === 'Esquerda' ? '-5deg' : '5deg';
