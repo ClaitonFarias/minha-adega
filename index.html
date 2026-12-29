@@ -1245,7 +1245,7 @@ function renderizarDashboard() {
 // ===================== BACKUP =====================
 async function exportarBackup() {
   const nomeArquivo = `adega_backup_${new Date().toISOString().split('T')[0]}.json`;
-  const conteudo = JSON.stringify(estoque, null, 2);
+  const conteudo = JSON.stringify({ estoque, uvas: uvasSalvas }, null, 2);
   const blob = new Blob([conteudo], { type: 'application/json' });
 
   // Tenta abrir a folha de compartilhamento nativa (iOS/Android) para o usuário escolher onde salvar
@@ -1276,12 +1276,19 @@ function importarBackup(event) {
   const reader = new FileReader();
   reader.onload = async function (e) {
     try {
-      const importedData = JSON.parse(e.target.result);
+      const dados = JSON.parse(e.target.result);
+      // Formato antigo do backup era só o array de garrafas
+      const importedData = Array.isArray(dados) ? dados : dados && dados.estoque;
       if (Array.isArray(importedData)) {
         const ok = await confirmar('Restaurar backup', 'Isso vai substituir completamente sua adega atual pelo conteúdo do arquivo. Deseja continuar?', 'Restaurar');
         if (ok) {
           estoque = importedData;
           salvarNoStorage();
+          if (Array.isArray(dados.uvas)) {
+            uvasSalvas = [...new Set([...uvasSalvas, ...dados.uvas])].sort();
+            localStorage.setItem('adega_uvas_custom', JSON.stringify(uvasSalvas));
+            atualizarDatalistUvas();
+          }
           atualizarTodasTelas();
           toast('Backup restaurado com sucesso!', 'success');
           fecharAjustes();
