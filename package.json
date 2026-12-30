@@ -2,8 +2,10 @@
   "name": "minha-adega",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "PWA para gerenciar uma adega de 12 garrafas de vinho.",
   "scripts": {
-    "start": "npx serve ."
+    "start": "npx serve .",
+    "test": "node --test sincronizacao.test.js"
   }
 }

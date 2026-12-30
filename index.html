@@ -527,6 +527,27 @@
 
     <hr class="sep">
 
+    <h3>Conta</h3>
+    <div class="settings-status"><span class="dot" id="dotConta"></span><span id="textoStatusConta">Dados só neste aparelho</span></div>
+    <form id="formConta" onsubmit="entrarNaConta(event)">
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" id="contaEmail" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="contaSenha" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn small" id="btnEntrar">Entrar</button>
+      <p class="field-hint">Opcional. Entre para sincronizar a adega entre aparelhos. Sem login, tudo fica só neste aparelho.</p>
+    </form>
+    <div id="blocoContaLogada" class="hidden">
+      <div id="contaEmailLogado" style="font-weight:600; margin-bottom:10px;"></div>
+      <button type="button" class="btn secondary small" onclick="window.adegaNuvem.sair()">Sair</button>
+    </div>
+
+    <hr class="sep">
+
     <h3>Backup de dados</h3>
     <p class="field-hint" style="margin-bottom: 14px;">Salve sua adega em um arquivo para não perder o histórico caso limpe os dados do navegador.</p>
     <div class="row-2">
@@ -545,9 +566,11 @@ const PRATELEIRAS = [1, 2, 3, 4, 5, 6];
 const POSICOES = ['Esquerda', 'Direita'];
 const CAPACIDADE_TOTAL = PRATELEIRAS.length * POSICOES.length; // 12
 
-let estoque = JSON.parse(localStorage.getItem('adega_oeni_clone')) || [];
+const CHAVE_ESTOQUE = 'adega_oeni_clone';
+const CHAVE_UVAS = 'adega_uvas_custom';
+let estoque = JSON.parse(localStorage.getItem(CHAVE_ESTOQUE)) || [];
 const uvasPadrao = ["Cabernet Sauvignon", "Merlot", "Malbec", "Carménère", "Tannat", "Pinot Noir", "Syrah", "Chardonnay", "Sauvignon Blanc", "Blend"];
-let uvasSalvas = JSON.parse(localStorage.getItem('adega_uvas_custom')) || uvasPadrao;
+let uvasSalvas = JSON.parse(localStorage.getItem(CHAVE_UVAS)) || uvasPadrao;
 let vinhoSelecionadoId = null;
 let edicaoId = null;
 const gerarId = () => Math.random().toString(36).substr(2, 9);
@@ -907,7 +930,7 @@ document.getElementById('formVinho').addEventListener('submit', function (e) {
   const uvaDigitada = document.getElementById('uva').value.trim();
   if (uvaDigitada && !uvasSalvas.includes(uvaDigitada)) {
     uvasSalvas.push(uvaDigitada); uvasSalvas.sort();
-    localStorage.setItem('adega_uvas_custom', JSON.stringify(uvasSalvas));
+    salvarUvas();
     atualizarDatalistUvas();
   }
 
@@ -1286,7 +1309,7 @@ function importarBackup(event) {
           salvarNoStorage();
           if (Array.isArray(dados.uvas)) {
             uvasSalvas = [...new Set([...uvasSalvas, ...dados.uvas])].sort();
-            localStorage.setItem('adega_uvas_custom', JSON.stringify(uvasSalvas));
+            salvarUvas();
             atualizarDatalistUvas();
           }
           atualizarTodasTelas();
@@ -1307,12 +1330,59 @@ function atualizarDatalistUvas() {
   const dl = document.getElementById('listaUvas'); dl.innerHTML = '';
   uvasSalvas.forEach(u => { const o = document.createElement('option'); o.value = u; dl.appendChild(o); });
 }
-function salvarNoStorage() { localStorage.setItem('adega_oeni_clone', JSON.stringify(estoque)); }
+// Grava no localStorage (cache offline) e, com login, envia à nuvem. A data por chave decide a mescla entre aparelhos.
+function gravarChave(chave, valor) {
+  const atualizadoEm = Date.now();
+  localStorage.setItem(chave, JSON.stringify(valor));
+  localStorage.setItem(chave + ':atualizadoEm', String(atualizadoEm));
+  if (window.adegaNuvem) window.adegaNuvem.enviar(chave, valor, atualizadoEm);
+}
+function salvarNoStorage() { gravarChave(CHAVE_ESTOQUE, estoque); }
+function salvarUvas() { gravarChave(CHAVE_UVAS, uvasSalvas); }
+
+// Nuvem trouxe dados novos para o localStorage: recarrega o estado em memória e redesenha
+window.addEventListener('adega:local-alterado', () => {
+  estoque = JSON.parse(localStorage.getItem(CHAVE_ESTOQUE)) || [];
+  uvasSalvas = JSON.parse(localStorage.getItem(CHAVE_UVAS)) || uvasPadrao;
+  atualizarDatalistUvas();
+  atualizarTodasTelas();
+});
+
+const ROTULO_ESTADO_CONTA = {
+  local: 'Dados só neste aparelho',
+  sincronizando: 'Sincronizando…',
+  sincronizado: 'Sincronizado',
+  offline: 'Offline — sincroniza ao voltar a rede',
+  erro: 'Erro ao sincronizar',
+};
+const CLASSE_PONTO_CONTA = { sincronizado: 'on', erro: 'off' };
+
+window.addEventListener('adega:conta', (e) => {
+  const { usuario, estado } = e.detail;
+  document.getElementById('textoStatusConta').textContent = ROTULO_ESTADO_CONTA[estado];
+  document.getElementById('dotConta').className = 'dot ' + (CLASSE_PONTO_CONTA[estado] || '');
+  document.getElementById('formConta').classList.toggle('hidden', !!usuario);
+  document.getElementById('blocoContaLogada').classList.toggle('hidden', !usuario);
+  document.getElementById('contaEmailLogado').textContent = usuario ? usuario.email : '';
+});
+
+async function entrarNaConta(event) {
+  event.preventDefault();
+  if (!window.adegaNuvem) { toast('Sincronização indisponível. Verifique a conexão e recarregue.', 'error'); return; }
+  const btn = document.getElementById('btnEntrar');
+  btn.disabled = true;
+  try {
+    await window.adegaNuvem.entrar(document.getElementById('contaEmail').value.trim(), document.getElementById('contaSenha').value);
+    document.getElementById('contaSenha').value = '';
+  } catch (err) { toast(err.message, 'error'); }
+  btn.disabled = false;
+}
 function atualizarTodasTelas() { renderizarAdega(); renderizarHistorico(); renderizarProximos(); renderizarDashboard(); }
 
 atualizarDatalistUvas();
 atualizarTodasTelas();
 atualizarStatusApi();
 </script>
+<script type="module" src="persistencia.js"></script>
 </body>
 </html>
